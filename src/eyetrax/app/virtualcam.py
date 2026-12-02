@@ -29,9 +29,11 @@ from eyetrax.filters import (
     make_kalman,
 )
 from eyetrax.gaze import GazeEstimator
+from eyetrax.events.fixation import save_fixations_from_csv
 from eyetrax.utils.draw import draw_cursor
 from eyetrax.utils.screen import get_screen_size
 from eyetrax.utils.video import camera, iter_frames
+
 
 import warnings
 warnings.simplefilter("ignore", UserWarning)
@@ -115,6 +117,7 @@ def run_virtualcam():
     args = parse_common_args()
 
     filter_method = args.filter
+    print(f"[INFO] Active filter: {filter_method}")
     camera_index = args.camera
     calibration_method = args.calibration
     confidence_level = args.confidence
@@ -159,6 +162,8 @@ def run_virtualcam():
     else:
         kalman = None
         smoother = NoSmoother()
+
+    print(f"[INFO] Smoother class: {type(smoother).__name__}")
 
     audio_monitor = AmbientAudioMonitor(db_offset=90.0)
     audio_monitor.start()
@@ -212,11 +217,24 @@ def run_virtualcam():
                     sound_db,
                     sound_peak_db,
                 ])
+
         except KeyboardInterrupt:
             print(f"\nStopped and saved to {csv_path}")
         finally:
             audio_monitor.stop()
 
+    # Detect and save fixations after recording ends.
+    try:
+        save_fixations_from_csv(
+            gaze_csv_path=csv_path,
+            screen_width=screen_width,
+            screen_height=screen_height,
+            coordinate_source="raw",
+        )
+    except Exception as error:
+        print(f"[fixation] Processing failed: {error}")
+
 
 if __name__ == "__main__":
     run_virtualcam()
+
