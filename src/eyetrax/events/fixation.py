@@ -1,3 +1,4 @@
+
 from .preprocessing import (
     create_blink_mask,
     PreprocessingConfig,
@@ -5,6 +6,7 @@ from .preprocessing import (
 from dataclasses import dataclass
 import csv
 from pathlib import Path
+
 import numpy as np
 
 
@@ -50,13 +52,17 @@ def normalize_coordinates(
 def calculate_dispersion(
     x: np.ndarray,
     y: np.ndarray,
+    screen_width: int,
+    screen_height: int,
 ) -> float:
-    """Calculate spatial dispersion using the I-DT formula."""
+    """Calculate aspect-ratio-corrected spatial dispersion using the I-DT formula."""
 
-    return float(
-        (np.max(x) - np.min(x))
-        + (np.max(y) - np.min(y))
-    )
+    diag = float(np.hypot(screen_width, screen_height))
+
+    dx = (np.max(x) - np.min(x)) * screen_width / diag
+    dy = (np.max(y) - np.min(y)) * screen_height / diag
+
+    return float(dx + dy)
 
 
 class FixationDetector:
@@ -151,7 +157,6 @@ class FixationDetector:
         )
 
         # Identify valid gaze samples.
-
         blink_mask = create_blink_mask(
             timestamps,
             blinks,
@@ -185,6 +190,8 @@ class FixationDetector:
                 timestamps[start:end],
                 x[start:end],
                 y[start:end],
+                screen_width,
+                screen_height,
             )
 
             fixations.extend(segment_fixations)
@@ -240,6 +247,8 @@ class FixationDetector:
         timestamps: np.ndarray,
         x: np.ndarray,
         y: np.ndarray,
+        screen_width: int,
+        screen_height: int,
     ) -> list[Fixation]:
         """Apply the I-DT algorithm to a valid segment."""
 
@@ -273,6 +282,8 @@ class FixationDetector:
             dispersion = calculate_dispersion(
                 x[start:end],
                 y[start:end],
+                screen_width,
+                screen_height,
             )
 
             # Reject the window if dispersion is too high.
@@ -286,6 +297,8 @@ class FixationDetector:
                 new_dispersion = calculate_dispersion(
                     x[start:end + 1],
                     y[start:end + 1],
+                    screen_width,
+                    screen_height,
                 )
 
                 if new_dispersion > threshold:
@@ -299,8 +312,7 @@ class FixationDetector:
                 start_time=float(timestamps[start]),
                 end_time=float(timestamps[end - 1]),
                 duration_ms=float(
-                    (timestamps[end - 1] - timestamps[start])
-                    * 1000.0
+                    (timestamps[end - 1] - timestamps[start]) * 1000.0
                 ),
                 centroid_x=float(np.mean(x[start:end])),
                 centroid_y=float(np.mean(y[start:end])),
@@ -377,8 +389,6 @@ def save_fixations_from_csv(
     if fixation_csv_path == gaze_csv_path:
         raise ValueError("Unexpected gaze filename.")
 
-    session_start = timestamps[0] if timestamps else 0.0
-
     # Save fixation events.
     with fixation_csv_path.open("w", newline="") as file:
         writer = csv.writer(file)
@@ -387,21 +397,11 @@ def save_fixations_from_csv(
             "fixation_id",
             "start_time",
             "end_time",
-            "start_elapsed_s",
-            "end_elapsed_s",
             "duration_ms",
             "centroid_x",
             "centroid_y",
-            "centroid_x_norm",
-            "centroid_y_norm",
             "dispersion",
             "sample_count",
-            "screen_width",
-            "screen_height",
-            "coordinate_source",
-            "min_duration_ms",
-            "dispersion_threshold",
-            "max_gap_ms",
         ])
 
         for fixation_id, fixation in enumerate(fixations, start=1):
@@ -409,21 +409,11 @@ def save_fixations_from_csv(
                 fixation_id,
                 fixation.start_time,
                 fixation.end_time,
-                fixation.start_time - session_start,
-                fixation.end_time - session_start,
                 fixation.duration_ms,
                 fixation.centroid_x * screen_width,
                 fixation.centroid_y * screen_height,
-                fixation.centroid_x,
-                fixation.centroid_y,
                 fixation.dispersion,
                 fixation.sample_count,
-                screen_width,
-                screen_height,
-                coordinate_source,
-                config.min_duration_ms,
-                config.dispersion_threshold,
-                config.max_gap_ms,
             ])
 
     print(f"[fixation] Detected {len(fixations)} fixations.")

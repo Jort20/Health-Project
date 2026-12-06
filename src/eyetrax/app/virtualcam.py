@@ -13,6 +13,9 @@ import time
 import cv2
 import numpy as np
 import sounddevice as sd
+from eyetrax.events.fixation import save_fixations_from_csv
+from eyetrax.events.saccades import save_saccades_from_csv
+
 
 from eyetrax.calibration import (
     run_5_point_calibration,
@@ -29,7 +32,6 @@ from eyetrax.filters import (
     make_kalman,
 )
 from eyetrax.gaze import GazeEstimator
-from eyetrax.events.fixation import save_fixations_from_csv
 from eyetrax.utils.draw import draw_cursor
 from eyetrax.utils.screen import get_screen_size
 from eyetrax.utils.video import camera, iter_frames
@@ -223,18 +225,30 @@ def run_virtualcam():
         finally:
             audio_monitor.stop()
 
-    # Detect and save fixations after recording ends.
+        # Detect and save fixations and saccades after recording ends.
     try:
-        save_fixations_from_csv(
+        fixation_csv_path = save_fixations_from_csv(
             gaze_csv_path=csv_path,
             screen_width=screen_width,
             screen_height=screen_height,
             coordinate_source="raw",
         )
+
+        print("[DEBUG] Starting saccade detection...")
+
+        saccade_path = save_saccades_from_csv(
+            gaze_csv_path=csv_path,
+            screen_width=screen_width,
+            screen_height=screen_height,
+            coordinate_source="raw",
+        )
+
+        print(f"[events] Fixations saved to: {fixation_csv_path}")
+        print(f"[events] Saccades saved to: {saccade_path}")
+
     except Exception as error:
-        print(f"[fixation] Processing failed: {error}")
+        print(f"[events] Processing failed: {error}")
 
 
 if __name__ == "__main__":
     run_virtualcam()
-
