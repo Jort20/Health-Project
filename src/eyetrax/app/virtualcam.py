@@ -13,6 +13,8 @@ import time
 import cv2
 import numpy as np
 import sounddevice as sd
+from eyetrax.events.fixation import save_fixations_from_csv
+from eyetrax.events.saccades import save_saccades_from_csv
 
 from eyetrax.calibration import (
     run_5_point_calibration,
@@ -29,7 +31,6 @@ from eyetrax.filters import (
     make_kalman,
 )
 from eyetrax.gaze import GazeEstimator
-from eyetrax.events.fixation import save_fixations_from_csv
 from eyetrax.utils.draw import draw_cursor
 from eyetrax.utils.screen import get_screen_size
 from eyetrax.utils.video import camera, iter_frames
@@ -212,7 +213,7 @@ def run_virtualcam():
                     time.monotonic() - start_monotonic
 )
                 writer.writerow([
-                    time.time(),
+                    timestamp,
                     x,
                     y,
                     x_pred,
