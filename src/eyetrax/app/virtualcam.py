@@ -263,4 +263,3 @@ def run_virtualcam():
 
 if __name__ == "__main__":
     run_virtualcam()
-

@@ -119,6 +119,8 @@ eyetrax-virtualcam
 **Example 1 (Standard):** `eyetrax-virtualcam --calibration 9p --filter kalman`
 **Example 2 (UI Mode):** `eyetrax-virtualcam --calibration 5p --filter kalman_ema --ema_alpha 0.4`
 
+eyetrax-virtualcam --camera 0 --calibration dense --grid-rows 7 --grid-cols 7 --grid-margin 0.05 --filter kalman_ema --ema-alpha 0.15 --model-file mijn_beste_model.pkl
+
 ---
 
 ## 5. Project Structure
