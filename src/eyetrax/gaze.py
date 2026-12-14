@@ -244,7 +244,7 @@ class GazeEstimator:
         )
 
         # Ensure strictly monotonically increasing timestamps for MediaPipe VIDEO mode
-        ts_ms = int(time.time() * 1000)
+        ts_ms = time.monotonic_ns() // 1_000_000
         if ts_ms <= self._mp_last_ts_ms:
             ts_ms = self._mp_last_ts_ms + 1
         self._mp_last_ts_ms = ts_ms

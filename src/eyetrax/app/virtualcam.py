@@ -16,7 +16,6 @@ import sounddevice as sd
 from eyetrax.events.fixation import save_fixations_from_csv
 from eyetrax.events.saccades import save_saccades_from_csv
 
-
 from eyetrax.calibration import (
     run_5_point_calibration,
     run_9_point_calibration,
@@ -188,6 +187,8 @@ def run_virtualcam():
             "sound_peak_db",
         ])
         print(f"Tracking started -> {csv_path} (Ctrl+C to stop)")
+        start_wall_time = time.time()
+        start_monotonic = time.monotonic()
 
         try:
             for frame in iter_frames(cap):
@@ -208,8 +209,11 @@ def run_virtualcam():
                 else:
                     x = y = x_pred = y_pred = ""
 
+                timestamp = start_wall_time + (
+                    time.monotonic() - start_monotonic
+)
                 writer.writerow([
-                    time.time(),
+                    timestamp,
                     x,
                     y,
                     x_pred,
@@ -225,7 +229,8 @@ def run_virtualcam():
         finally:
             audio_monitor.stop()
 
-        # Detect and save fixations and saccades after recording ends.
+
+    # Detect and save fixations independently.
     try:
         fixation_csv_path = save_fixations_from_csv(
             gaze_csv_path=csv_path,
@@ -234,6 +239,13 @@ def run_virtualcam():
             coordinate_source="raw",
         )
 
+        print(f"[events] Fixations saved to: {fixation_csv_path}")
+
+    except Exception as error:
+        print(f"[ERROR] Fixation processing failed: {error}")
+
+    # Detect and save saccades independently.
+    try:
         print("[DEBUG] Starting saccade detection...")
 
         saccade_path = save_saccades_from_csv(
@@ -243,11 +255,10 @@ def run_virtualcam():
             coordinate_source="raw",
         )
 
-        print(f"[events] Fixations saved to: {fixation_csv_path}")
         print(f"[events] Saccades saved to: {saccade_path}")
 
     except Exception as error:
-        print(f"[events] Processing failed: {error}")
+        print(f"[ERROR] Saccade processing failed: {error}")    
 
 
 if __name__ == "__main__":
