@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use EyeTrax in your research, please cite it as follows."
+
+title: "EyeTrax"
+type: software
+
+authors:
+  - name: "Beakpoint"
+
+version: "1.0.0"
+date-released: 2026-12-17
+repository-code: "https://github.com/Health-Project/EyeTrax"
+license: MIT
