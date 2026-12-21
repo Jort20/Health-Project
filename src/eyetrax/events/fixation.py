@@ -1,6 +1,7 @@
 
 from .preprocessing import (
     create_blink_mask,
+    remove_duplicate_timestamps,
     PreprocessingConfig,
 )
 from dataclasses import dataclass
@@ -117,36 +118,9 @@ class FixationDetector:
             Detected fixation events with normalized centroids.
         """
 
-        timestamps = np.asarray(timestamps, dtype=float)
-        x = np.asarray(x, dtype=float)
-        y = np.asarray(y, dtype=float)
-
-        if blinks is None:
-            blinks = np.zeros(len(timestamps), dtype=float)
-        else:
-            blinks = np.asarray(blinks, dtype=float)
-
-        # Validate input dimensions.
-        arrays = (timestamps, x, y, blinks)
-
-        if any(array.ndim != 1 for array in arrays):
-            raise ValueError("Inputs must be one-dimensional.")
-
-        if not (
-            len(timestamps) == len(x)
-            == len(y) == len(blinks)
-        ):
-            raise ValueError(
-                "All input arrays must have the same length."
-            )
-
-        if not np.all(np.isfinite(timestamps)):
-            raise ValueError("Invalid timestamps.")
-
-        if np.any(np.diff(timestamps) <= 0):
-            raise ValueError(
-                "Timestamps must be strictly increasing."
-            )
+        timestamps, x, y, blinks = remove_duplicate_timestamps(
+            timestamps, x, y, blinks, screen_width, screen_height
+        )
 
         # Normalize gaze coordinates.
         x, y = normalize_coordinates(

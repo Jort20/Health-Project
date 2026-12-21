@@ -5,6 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .preprocessing import remove_duplicate_timestamps
+
 
 @dataclass
 class SaccadeConfig:
@@ -83,36 +85,10 @@ class SaccadeDetector:
         Velocity threshold is expressed in screen diagonals per second.
         """
 
-        if screen_width <= 0 or screen_height <= 0:
-            raise ValueError("Invalid screen dimensions.")
-
-        timestamps = np.asarray(timestamps, dtype=float)
-        x = np.asarray(x, dtype=float)
-        y = np.asarray(y, dtype=float)
-
-        if blinks is None:
-            blinks = np.zeros(len(timestamps), dtype=bool)
-        else:
-            blinks = np.asarray(blinks, dtype=bool)
-
-        if any(
-            array.ndim != 1
-            for array in (timestamps, x, y, blinks)
-        ):
-            raise ValueError("Inputs must be one-dimensional.")
-
-        if not (
-            len(timestamps) == len(x) == len(y) == len(blinks)
-        ):
-            raise ValueError("Input lengths must match.")
-
-        if not np.all(np.isfinite(timestamps)):
-            raise ValueError("Invalid timestamps.")
-
-        if np.any(np.diff(timestamps) <= 0):
-            raise ValueError(
-                "Timestamps must be strictly increasing."
-            )
+        timestamps, x, y, blinks = remove_duplicate_timestamps(
+            timestamps, x, y, blinks, screen_width, screen_height
+        )
+        blinks = blinks.astype(bool)
 
         diag = float(np.hypot(screen_width, screen_height))
 
@@ -279,7 +255,7 @@ def save_saccades_from_csv(
             timestamps.append(float(row["timestamp"]))
             x.append(parse_value(row[x_column]))
             y.append(parse_value(row[y_column]))
-            blinks.append(bool(int(float(row["blink"]))))
+            blinks.append(parse_value(row["blink"]))
 
     detector = SaccadeDetector(config)
 
